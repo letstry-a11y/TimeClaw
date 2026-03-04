@@ -1,0 +1,28 @@
+INFO:     Will watch for changes in these directories: ['/root/.openclaw/workspace/timetracker/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [191520] using WatchFiles
+INFO:     Started server process [191522]
+INFO:     Waiting for application startup.
+2026-03-04 14:03:26,658 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-03-04 14:03:26,658 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("users")
+2026-03-04 14:03:26,658 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-03-04 14:03:26,659 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("visions")
+2026-03-04 14:03:26,659 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-03-04 14:03:26,659 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("goals")
+2026-03-04 14:03:26,659 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-03-04 14:03:26,660 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("tasks")
+2026-03-04 14:03:26,660 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-03-04 14:03:26,660 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("time_logs")
+2026-03-04 14:03:26,660 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-03-04 14:03:26,661 INFO sqlalchemy.engine.Engine COMMIT
+2026-03-04 14:03:26,682 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-03-04 14:03:26,684 INFO sqlalchemy.engine.Engine UPDATE goals SET status=?, updated_at=? WHERE goals.accumulated_hours > ? AND goals.status = ?
+2026-03-04 14:03:26,684 INFO sqlalchemy.engine.Engine [generated in 0.00018s] ('IN_PROGRESS', '2026-03-04 06:03:26.684023', 0, 'NOT_STARTED')
+2026-03-04 14:03:26,684 INFO sqlalchemy.engine.Engine ROLLBACK
+INFO:     Application startup complete.
+INFO:     127.0.0.1:36988 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [191522]
+INFO:     Stopping reloader process [191520]

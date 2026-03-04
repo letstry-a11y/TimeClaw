@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeTracker - 目标导向时间追踪系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        
+        /* 登录页面 */
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 360px; }
+        .login-box h1 { text-align: center; margin-bottom: 30px; color: #333; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #666; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .btn { width: 100%; padding: 12px; background: #3B82F6; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+        .btn:hover { background: #2563EB; }
+        .btn-secondary { background: #6B7280; }
+        
+        /* 主应用 */
+        .app { display: none; }
+        .header { background: white; padding: 16px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; color: #333; }
+        .header .user-info { display: flex; align-items: center; gap: 16px; }
+        
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+        
+        /* 仪表盘 */
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+        .stat-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .stat-card h3 { font-size: 14px; color: #666; margin-bottom: 8px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: #333; }
+        
+        /* 标签页 */
+        .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+        .tab { padding: 12px 24px; background: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; color: #666; }
+        .tab.active { background: #3B82F6; color: white; }
+        
+        /* 列表 */
+        .list { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .list-header { padding: 16px 24px; background: #f9fafb; display: flex; justify-content: space-between; align-items: center; }
+        .list-item { padding: 16px 24px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 16px; }
+        .list-item:last-child { border-bottom: none; }
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; }
+        .item-content { flex: 1; }
+        .item-title { font-weight: 500; color: #333; }
+        .item-desc { font-size: 14px; color: #666; margin-top: 4px; }
+        .item-meta { font-size: 12px; color: #999; }
+        
+        .actions { display: flex; gap: 8px; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; }
+        .btn-primary { background: #3B82F6; color: white; }
+        .btn-danger { background: #EF4444; color: white; }
+        
+        /* 表单弹窗 */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; padding: 32px; border-radius: 12px; width: 480px; max-height: 90vh; overflow-y: auto; }
+        .modal h2 { margin-bottom: 24px; }
+        .modal .form-group { margin-bottom: 16px; }
+        .modal .form-group input, .modal .form-group select, .modal .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        .modal .form-group textarea { min-height: 80px; }
+        .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+        
+        .error { color: #EF4444; font-size: 14px; margin-top: 8px; }
+        .success { color: #10B981; font-size: 14px; margin-top: 8px; }
+        
+        .loading { text-align: center; padding: 40px; color: #666; }
+    </style>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div class="login-container" id="loginPage">
+        <div class="login-box">
+            <h1>TimeTracker</h1>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>用户名 / 邮箱</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn">登录</button>
+                <div id="loginError" class="error"></div>
+            </form>
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="#" onclick="showRegister()" style="color: #3B82F6;">注册新账号</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 注册页面 -->
+    <div class="login-container" id="registerPage" style="display: none;">
+        <div class="login-box">
+            <h1>注册账号</h1>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" id="regEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="regUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>密码 (至少8位)</label>
+                    <input type="password" id="regPassword" required minlength="8">
+                </div>
+                <button type="submit" class="btn">注册</button>
+                <div id="registerError" class="error"></div>
+            </form>
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="#" onclick="showLogin()" style="color: #3B82F6;">返回登录</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div class="app" id="app">
+        <div class="header">
+            <h1>TimeTracker</h1>
+            <div class="user-info">
+                <span id="userName"></span>
+                <button class="btn-sm btn-secondary" onclick="logout()">退出</button>
+            </div>
+        </div>
+        
+        <div class="container">
+            <!-- 仪表盘 -->
+            <div class="dashboard">
+                <div class="stat-card">
+                    <h3>愿景数量</h3>
+                    <div class="value" id="visionCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>本季度目标</h3>
+                    <div class="value" id="goalCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>本周投入</h3>
+                    <div class="value"><span id="weekHours">0</span> 小时</div>
+                </div>
+                <div class="stat-card">
+                    <h3>运行中的计时</h3>
+                    <div class="value" id="runningTimer" style="font-size: 16px;">无</div>
+                </div>
+            </div>
+            
+            <!-- 标签页 -->
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('visions')">愿景管理</button>
+                <button class="tab" onclick="switchTab('goals')">目标管理</button>
+                <button class="tab" onclick="switchTab('reports')">报表分析</button>
+                <button class="tab" onclick="switchTab('timelogs')">时间记录</button>
+            </div>
+            
+            <!-- 愿景列表 -->
+            <div id="visionsTab">
+                <div class="list">
+                    <div class="list-header">
+                        <h3>我的愿景</h3>
+                        <button class="btn-sm btn-primary" onclick="showVisionModal()">+ 添加愿景</button>
+                    </div>
+                    <div id="visionsList">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 目标列表 -->
+            <div id="goalsTab" style="display: none;">
+                <div class="list">
+                    <div class="list-header">
+                        <h3>我的目标</h3>
+                        <button class="btn-sm btn-primary" onclick="showGoalModal()">+ 添加目标</button>
+                    </div>
+                    <div id="goalsList">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 时间记录列表 -->
+            <div id="reportsTab" style="display: none;">
+                <div class="list">
+                    <div class="list-header">
+                        <h3>报表分析</h3>
+                    </div>
+                    <div style="padding: 20px;">
+                        <button class="btn btn-primary" onclick="loadWeeklyReport()">周报</button>
+                        <button class="btn btn-primary" onclick="loadMonthlyReport()">月报</button>
+                        <button class="btn btn-primary" onclick="loadVisionAlignment()">愿景对齐</button>
+                    </div>
+                    <div id="reportsContent" style="padding: 20px;">
+                        点击上方按钮查看报表
+                    </div>
+                </div>
+            </div>
+
+            <div id="timelogsTab" style="display: none;">
+                <div class="list">
+                    <div class="list-header">
+                        <h3>时间记录</h3>
+                        <button class="btn-sm btn-primary" onclick="startTimer()">⏱ 开始计时</button>
+                    </div>
+                    <div id="timelogsList">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 愿景弹窗 -->
+    <div class="modal" id="visionModal">
+        <div class="modal-content">
+            <h2 id="visionModalTitle">添加愿景</h2>
+            <form id="visionForm">
+                <input type="hidden" id="visionId">
+                <div class="form-group">
+                    <label>标题 *</label>
+                    <input type="text" id="visionTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="visionDesc"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>目标年份</label>
+                    <input type="number" id="visionYear" value="2026">
+                </div>
+                <div class="form-group">
+                    <label>颜色</label>
+                    <input type="color" id="visionColor" value="#3B82F6">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('visionModal')">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 目标弹窗 -->
+    <div class="modal" id="goalModal">
+        <div class="modal-content">
+            <h2 id="goalModalTitle">添加目标</h2>
+            <form id="goalForm">
+                <input type="hidden" id="goalId">
+                <div class="form-group">
+                    <label>标题 *</label>
+                    <input type="text" id="goalTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="goalDesc"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>关联愿景</label>
+                    <select id="goalVision">
+                        <option value="">-- 选择愿景 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>目标类型 *</label>
+                    <select id="goalType" required>
+                        <option value="yearly">年度目标</option>
+                        <option value="quarterly">季度目标</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>年份 *</label>
+                    <input type="number" id="goalYear" value="2026" required>
+                </div>
+                <div class="form-group">
+                    <label>季度 (1-4)</label>
+                    <input type="number" id="goalQuarter" min="1" max="4">
+                </div>
+                <div class="form-group">
+                    <label>目标时长 (小时)</label>
+                    <input type="number" id="goalHours" value="0">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('goalModal')">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let token = localStorage.getItem('token');
+        
+        // 初始化
+        if (token) {
+            showApp();
+        }
+        
+        function showLogin() {
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('registerPage').style.display = 'none';
+            document.getElementById('app').style.display = 'none';
+        }
+        
+        function showRegister() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('registerPage').style.display = 'flex';
+        }
+        
+        function showApp() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('registerPage').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            loadDashboard();
+            loadVisions();
+        }
+        
+        // 登录
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const formData = new URLSearchParams();
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            try {
+                const res = await fetch(`${API_URL}/token`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: formData
+                });
+                
+                if (!res.ok) throw new Error('登录失败');
+                
+                const data = await res.json();
+                token = data.access_token;
+                localStorage.setItem('token', token);
+                showApp();
+            } catch (err) {
+                document.getElementById('loginError').textContent = err.message;
+            }
+        };
+        
+        // 注册
+        document.getElementById('registerForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('regEmail').value;
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            
+            try {
+                const res = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({email, username, password})
+                });
+                
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || '注册失败');
+                }
+                
+                alert('注册成功，请登录');
+                showLogin();
+            } catch (err) {
+                document.getElementById('registerError').textContent = err.message;
+            }
+        };
+        
+        function logout() {
+            localStorage.removeItem('token');
+            token = null;
+            showLogin();
+        }
+        
+        async function apiCall(url, options = {}) {
+            const headers = {...options.headers};
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            if (!(options.body instanceof FormData)) {
+                headers['Content-Type'] = 'application/json';
+            }
+            
+            const res = await fetch(url, {...options, headers});
+            if (res.status === 401) {
+                logout();
+                throw new Error('登录已过期');
+            }
+            return res;
+        }
+        
+        // 加载仪表盘
+        async function loadDashboard() {
+            const res = await apiCall(`${API_URL}/dashboard`);
+            const data = await res.json();
+            
+            document.getElementById('visionCount').textContent = data.vision_count;
+            document.getElementById('goalCount').textContent = data.goal_count;
+            document.getElementById('weekHours').textContent = data.week_hours;
+            document.getElementById('runningTimer').textContent = data.running_timer ? `计时中 #${data.running_timer.id}` : '无';
+            
+            const userRes = await apiCall(`${API_URL}/me`);
+            const user = await userRes.json();
+            document.getElementById('userName').textContent = user.username;
+        }
+        
+        // 加载愿景
+        async function loadVisions() {
+            const res = await apiCall(`${API_URL}/visions`);
+            const visions = await res.json();
+            
+            const list = document.getElementById('visionsList');
+            if (visions.length === 0) {
+                list.innerHTML = '<div class="list-item">暂无愿景，点击添加</div>';
+                return;
+            }
+            
+            list.innerHTML = visions.map(v => `
+                <div class="list-item">
+                    <div class="color-dot" style="background: ${v.color}"></div>
+                    <div class="item-content">
+                        <div class="item-title">${v.title}</div>
+                        <div class="item-desc">${v.description || ''}</div>
+                        <div class="item-meta">目标年份: ${v.target_year || '未设置'}</div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-sm btn-primary" onclick="editVision(${v.id}, '${v.title}', '${v.description}', ${v.target_year}, '${v.color}')">编辑</button>
+                        <button class="btn-sm btn-danger" onclick="deleteVision(${v.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 加载目标
+        async function loadGoals() {
+            const res = await apiCall(`${API_URL}/goals`);
+            const goals = await res.json();
+            
+            const list = document.getElementById('goalsList');
+            if (goals.length === 0) {
+                list.innerHTML = '<div class="list-item">暂无目标，点击添加</div>';
+                return;
+            }
+            
+            list.innerHTML = goals.map(g => `
+                <div class="list-item">
+                    <div class="item-content">
+                        <div class="item-title">${g.title}</div>
+                        <div class="item-desc">${g.description || ''}</div>
+                        <div class="item-meta">${g.goal_type === 'yearly' ? '年度' : '季度'}目标 | ${g.year}年${g.quarter ? 'Q'+g.quarter : ''} | 目标: ${g.target_hours}小时</div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-sm btn-danger" onclick="deleteGoal(${g.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 加载愿景选项
+            const visionsRes = await apiCall(`${API_URL}/visions`);
+            const visions = await visionsRes.json();
+            const select = document.getElementById('goalVision');
+            select.innerHTML = '<option value="">-- 选择愿景 --</option>' + 
+                visions.map(v => `<option value="${v.id}">${v.title}</option>`).join('');
+        }
+        
+        // 加载时间记录
+        async function loadTimelogs() {
+            const res = await apiCall(`${API_URL}/timelogs`);
+            const logs = await res.json();
+            
+            const list = document.getElementById('timelogsList');
+            if (logs.length === 0) {
+                list.innerHTML = '<div class="list-item">暂无时间记录</div>';
+                return;
+            }
+            
+            list.innerHTML = logs.map(l => {
+                const duration = l.end_time ? 
+                    Math.round((new Date(l.end_time) - new Date(l.start_time)) / 60000) + '分钟' : '进行中';
+                return `
+                    <div class="list-item">
+                        <div class="item-content">
+                            <div class="item-title">目标 #${l.goal_id}</div>
+                            <div class="item-meta">${new Date(l.start_time).toLocaleString()} | ${duration}</div>
+                        </div>
+                        ${!l.end_time ? `<button class="btn-sm btn-primary" onclick="stopTimer(${l.id})">停止</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // 切换标签
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tab}')"]`).classList.add('active');
+            
+            document.getElementById('visionsTab').style.display = tab === 'visions' ? 'block' : 'none';
+            document.getElementById('goalsTab').style.display = tab === 'goals' ? 'block' : 'none';
+            document.getElementById('timelogsTab').style.display = tab === 'timelogs' ? 'block' : 'none';
+            
+            if (tab === 'visions') loadVisions();
+            if (tab === 'goals') loadGoals();
+            if (tab === 'timelogs') loadTimelogs();
+        }
+        
+        // 愿景弹窗
+        function showVisionModal(id = 0) {
+            document.getElementById('visionModalTitle').textContent = id ? '编辑愿景' : '添加愿景';
+            document.getElementById('visionId').value = id;
+            document.getElementById('visionTitle').value = '';
+            document.getElementById('visionDesc').value = '';
+            document.getElementById('visionModal').classList.add('show');
+        }
+        
+        function editVision(id, title, desc, year, color) {
+            document.getElementById('visionModalTitle').textContent = '编辑愿景';
+            document.getElementById('visionId').value = id;
+            document.getElementById('visionTitle').value = title;
+            document.getElementById('visionDesc').value = desc;
+            document.getElementById('visionYear').value = year || 2026;
+            document.getElementById('visionColor').value = color;
+            document.getElementById('visionModal').classList.add('show');
+        }
+        
+        document.getElementById('visionForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('visionId').value;
+            const data = {
+                title: document.getElementById('visionTitle').value,
+                description: document.getElementById('visionDesc').value,
+                target_year: parseInt(document.getElementById('visionYear').value) || null,
+                color: document.getElementById('visionColor').value
+            };
+            
+            const url = id ? `${API_URL}/visions/${id}` : `${API_URL}/visions`;
+            const method = id ? 'PUT' : 'POST';
+            
+            await apiCall(url, {method, body: JSON.stringify(data)});
+            closeModal('visionModal');
+            loadVisions();
+            loadDashboard();
+        };
+        
+        async function deleteVision(id) {
+            if (!confirm('确定删除？')) return;
+            await apiCall(`${API_URL}/visions/${id}`, {method: 'DELETE'});
+            loadVisions();
+            loadDashboard();
+        }
+        
+        // 目标弹窗
+        function showGoalModal() {
+            document.getElementById('goalModalTitle').textContent = '添加目标';
+            document.getElementById('goalId').value = '';
+            document.getElementById('goalForm').reset();
+            document.getElementById('goalModal').classList.add('show');
+            loadGoals(); // 加载愿景选项
+        }
+        
+        document.getElementById('goalForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                title: document.getElementById('goalTitle').value,
+                description: document.getElementById('goalDesc').value,
+                vision_id: parseInt(document.getElementById('goalVision').value) || null,
+                goal_type: document.getElementById('goalType').value,
+                year: parseInt(document.getElementById('goalYear').value),
+                quarter: parseInt(document.getElementById('goalQuarter').value) || null,
+                target_hours: parseInt(document.getElementById('goalHours').value) || 0
+            };
+            
+            await apiCall(`${API_URL}/goals`, {method: 'POST', body: JSON.stringify(data)});
+            closeModal('goalModal');
+            loadGoals();
+            loadDashboard();
+        };
+        
+        async function deleteGoal(id) {
+            if (!confirm('确定删除？')) return;
+            await apiCall(`${API_URL}/goals/${id}`, {method: 'DELETE'});
+            loadGoals();
+            loadDashboard();
+        }
+        
+        // 计时功能
+        async function startTimer() {
+            const goalsRes = await apiCall(`${API_URL}/goals`);
+            const goals = await goalsRes.json();
+            
+            if (goals.length === 0) {
+                alert('请先创建目标');
+                return;
+            }
+            
+            const goalId = prompt(`请输入目标ID (${goals.map(g => `${g.id}:${g.title}`).join(', ')})`);
+            if (!goalId) return;
+            
+            await apiCall(`${API_URL}/timelogs`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    goal_id: parseInt(goalId),
+                    start_time: new Date().toISOString(),
+                    log_type: 'clock_in'
+                })
+            });
+            
+            alert('计时已开始');
+            loadTimelogs();
+            loadDashboard();
+        }
+        
+        async function stopTimer(id) {
+            await apiCall(`${API_URL}/timelogs/${id}/stop`, {method: 'POST'});
+            loadTimelogs();
+            loadDashboard();
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+        
+        // 报表功能
+        async function loadWeeklyReport() {
+            const res = await apiCall(`${API_URL}/reports/weekly`);
+            const data = await res.json();
+            
+            const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            let html = `<h3>周报 (${data.week_start.substring(0,10)} ~ ${data.week_end.substring(0,10)})</h3>`;
+            html += `<p>总投入: <strong>${data.total_hours} 小时</strong></p>`;
+            html += `<h4>每日投入</h4><ul>`;
+            data.daily_hours.forEach((h, i) => html += `<li>${days[i]}: ${h}小时</li>`);
+            html += `</ul><h4>TOP目标</h4><ul>`;
+            data.top_goals.forEach(g => html += `<li>${g.title}: ${g.hours.toFixed(1)}小时</li>`);
+            html += `</ul>`;
+            
+            document.getElementById('reportsContent').innerHTML = html;
+        }
+        
+        async function loadMonthlyReport() {
+            const res = await apiCall(`${API_URL}/reports/monthly`);
+            const data = await res.json();
+            
+            let html = `<h3>${data.year}年${data.month}月 月报</h3>`;
+            html += `<p>总投入: <strong>${data.total_hours} 小时</strong></p>`;
+            html += `<p>总记录: ${data.total_records} 条</p>`;
+            html += `<h4>目标统计</h4><ul>`;
+            data.goal_stats.forEach(g => html += `<li>${g.title}: ${g.hours.toFixed(1)}小时 (${g.count}次)</li>`);
+            html += `</ul>`;
+            
+            document.getElementById('reportsContent').innerHTML = html;
+        }
+        
+        async function loadVisionAlignment() {
+            const res = await apiCall(`${API_URL}/reports/vision-alignment`);
+            const data = await res.json();
+            
+            let html = `<h3>愿景对齐报告</h3>`;
+            data.forEach(v => {
+                html += `<div style="margin: 10px 0; padding: 10px; background: #f9f9f9; border-left: 4px solid ${v.color}">`;
+                html += `<strong>${v.vision_title}</strong><br>`;
+                html += `投入: ${v.total_hours}小时 (${v.percent}%)<br>`;
+                html += `目标数: ${v.goal_count}`;
+                html += `</div>`;
+            });
+            
+            document.getElementById('reportsContent').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

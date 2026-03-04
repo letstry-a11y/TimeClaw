@@ -1,0 +1,47 @@
+        
+        // 报表功能
+        async function loadWeeklyReport() {
+            const res = await apiCall(`${API_URL}/reports/weekly`);
+            const data = await res.json();
+            
+            const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            let html = `<h3>周报 (${data.week_start.substring(0,10)} ~ ${data.week_end.substring(0,10)})</h3>`;
+            html += `<p>总投入: <strong>${data.total_hours} 小时</strong></p>`;
+            html += `<h4>每日投入</h4><ul>`;
+            data.daily_hours.forEach((h, i) => html += `<li>${days[i]}: ${h}小时</li>`);
+            html += `</ul><h4>TOP目标</h4><ul>`;
+            data.top_goals.forEach(g => html += `<li>${g.title}: ${g.hours.toFixed(1)}小时</li>`);
+            html += `</ul>`;
+            
+            document.getElementById('reportsContent').innerHTML = html;
+        }
+        
+        async function loadMonthlyReport() {
+            const res = await apiCall(`${API_URL}/reports/monthly`);
+            const data = await res.json();
+            
+            let html = `<h3>${data.year}年${data.month}月 月报</h3>`;
+            html += `<p>总投入: <strong>${data.total_hours} 小时</strong></p>`;
+            html += `<p>总记录: ${data.total_records} 条</p>`;
+            html += `<h4>目标统计</h4><ul>`;
+            data.goal_stats.forEach(g => html += `<li>${g.title}: ${g.hours.toFixed(1)}小时 (${g.count}次)</li>`);
+            html += `</ul>`;
+            
+            document.getElementById('reportsContent').innerHTML = html;
+        }
+        
+        async function loadVisionAlignment() {
+            const res = await apiCall(`${API_URL}/reports/vision-alignment`);
+            const data = await res.json();
+            
+            let html = `<h3>愿景对齐报告</h3>`;
+            data.forEach(v => {
+                html += `<div style="margin: 10px 0; padding: 10px; background: #f9f9f9; border-left: 4px solid ${v.color}">`;
+                html += `<strong>${v.vision_title}</strong><br>`;
+                html += `投入: ${v.total_hours}小时 (${v.percent}%)<br>`;
+                html += `目标数: ${v.goal_count}`;
+                html += `</div>`;
+            });
+            
+            document.getElementById('reportsContent').innerHTML = html;
+        }
